@@ -1,0 +1,40 @@
+name: Build MacBox (iOS ARM64)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build tools (ldid, dpkg)
+        run: |
+          brew install ldid dpkg
+
+      - name: Run host unit tests
+        run: make test
+
+      - name: Cross-compile MacBox for iOS ARM64
+        run: make ios IOS_MIN_VER=15.0
+
+      - name: Package rootless .deb & tarball
+        run: |
+          make deb
+          tar -czf build/MacBox-ios-arm64.tar.gz -C build macbox libmacshim.dylib
+
+      - name: Upload iOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: macbox-ios-arm64
+          path: |
+            build/macbox
+            build/libmacshim.dylib
+            build/MacBox-ios-arm64.tar.gz
+            build/*.deb
